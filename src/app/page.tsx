@@ -22,8 +22,20 @@ export default function Home() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleTranscriptChange = (newText: string) => {
-    setTranscript(prev => prev + (prev ? ' ' : '') + newText)
+    setTranscript(prev => {
+      const updated = prev + (prev ? ' ' : '') + newText
+      localStorage.setItem('flood_report_transcript', updated)
+      return updated
+    })
   }
+
+  // Load draft on mount
+  useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('flood_report_transcript')
+      if (saved) setTranscript(saved)
+    }
+  })
 
   const handleExtract = async () => {
     if (!transcript) return
@@ -53,7 +65,7 @@ export default function Home() {
       const response = await fetch("/api/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, rawTranscript: transcript }),
       })
 
       if (!response.ok) throw new Error("Submission failed")
@@ -63,12 +75,7 @@ export default function Home() {
       // Reset everything
       setTranscript("")
       setExtractedData(null)
-      // Force form reset by changing key or passing a reset signal? 
-      // Easiest is to reload or just clear extractedData which triggers reset in form if we handle it.
-      // But FloodReportForm only resets when extractedData changes to something non-null usually.
-      // Let's pass a reset flag or just reload for simplicity as requested "reset a form".
-      // Actually, let's just clear extractedData and maybe add a key to FloodReportForm to force re-mount/reset.
-      // setExtractedData({}) // Pass empty object to reset form? Or handle null?
+      localStorage.removeItem('flood_report_transcript')
       window.location.reload() // User asked to "focus on record button", reload is the cleanest way to reset everything including internal form state.
 
     } catch (error) {

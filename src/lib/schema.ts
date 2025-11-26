@@ -24,6 +24,7 @@ export const floodReportSchema = z.object({
     familyCount: z.string().optional(), // Number of people, sick people
     waterLevel: z.string().optional(),
     otherDetails: z.string().optional(),
+    rawTranscript: z.string().optional(),
 })
 
 export type FloodReportValues = z.infer<typeof floodReportSchema>
