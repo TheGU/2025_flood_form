@@ -12,7 +12,13 @@ interface SpeechRecorderProps {
 
 export function SpeechRecorder({ onTranscript, isProcessing = false }: SpeechRecorderProps) {
   const [isRecording, setIsRecording] = useState(false)
+  const isRecordingRef = useRef(false) // Ref to track state inside event listeners
   const recognitionRef = useRef<any>(null)
+
+  // Sync ref with state
+  useEffect(() => {
+    isRecordingRef.current = isRecording
+  }, [isRecording])
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as any).webkitSpeechRecognition) {
@@ -41,8 +47,14 @@ export function SpeechRecorder({ onTranscript, isProcessing = false }: SpeechRec
       }
 
       recognition.onend = () => {
-        if (isRecording) {
-          recognition.start()
+        // Auto-restart if it stopped but we didn't explicitly stop it
+        if (isRecordingRef.current) {
+          try {
+            recognition.start()
+          } catch (e) {
+            console.error("Failed to restart recognition:", e)
+            setIsRecording(false)
+          }
         } else {
           setIsRecording(false)
         }
@@ -54,11 +66,18 @@ export function SpeechRecorder({ onTranscript, isProcessing = false }: SpeechRec
 
   const toggleRecording = useCallback(() => {
     if (isRecording) {
+      isRecordingRef.current = false // Mark as stopped explicitly
       recognitionRef.current?.stop()
       setIsRecording(false)
     } else {
-      recognitionRef.current?.start()
-      setIsRecording(true)
+      isRecordingRef.current = true // Mark as started explicitly
+      try {
+        recognitionRef.current?.start()
+        setIsRecording(true)
+      } catch (e) {
+        console.error("Failed to start:", e)
+        isRecordingRef.current = false
+      }
     }
   }, [isRecording])
 

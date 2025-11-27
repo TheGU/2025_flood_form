@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SpeechRecorder } from "@/components/SpeechRecorder"
 import { FloodReportForm } from "@/components/FloodReportForm"
 import { FloodReportValues } from "@/lib/schema"
@@ -29,13 +29,39 @@ export default function Home() {
     })
   }
 
+  // Autosave extractedData
+  useEffect(() => {
+    if (extractedData) {
+      localStorage.setItem('flood_report_data', JSON.stringify(extractedData))
+    }
+  }, [extractedData])
+
   // Load draft on mount
   useState(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('flood_report_transcript')
-      if (saved) setTranscript(saved)
+      const savedTranscript = localStorage.getItem('flood_report_transcript')
+      if (savedTranscript) setTranscript(savedTranscript)
+
+      const savedData = localStorage.getItem('flood_report_data')
+      if (savedData) {
+        try {
+          setExtractedData(JSON.parse(savedData))
+        } catch (e) {
+          console.error("Failed to parse saved data", e)
+        }
+      }
     }
   })
+
+  const handleReset = () => {
+    if (confirm("คุณต้องการล้างข้อมูลทั้งหมดใช่หรือไม่?")) {
+      setTranscript("")
+      setExtractedData(null)
+      localStorage.removeItem('flood_report_transcript')
+      localStorage.removeItem('flood_report_data')
+      window.location.reload()
+    }
+  }
 
   const handleExtract = async () => {
     if (!transcript) return
@@ -76,7 +102,8 @@ export default function Home() {
       setTranscript("")
       setExtractedData(null)
       localStorage.removeItem('flood_report_transcript')
-      window.location.reload() // User asked to "focus on record button", reload is the cleanest way to reset everything including internal form state.
+      localStorage.removeItem('flood_report_data')
+      window.location.reload()
 
     } catch (error) {
       console.error(error)
@@ -94,6 +121,9 @@ export default function Home() {
             <h1 className="text-3xl font-bold text-blue-900">Thai PBS Flood Report Assistant</h1>
             <p className="text-muted-foreground">ระบบช่วยรับแจ้งเหตุอุทกภัย (Voice-to-Form)</p>
           </div>
+          <Button variant="outline" onClick={handleReset} className="text-red-600 hover:text-red-700 hover:bg-red-50">
+            ล้างข้อมูล (Reset)
+          </Button>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

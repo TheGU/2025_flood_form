@@ -1,3 +1,5 @@
+version: '3'
+
 services:
   app:
     build:
@@ -26,7 +28,7 @@ services:
       - "traefik.http.routers.flood-report.service=flood-report"
       - "traefik.http.services.flood-report.loadbalancer.server.port=3000"
     healthcheck:
-      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:3000" ]
+      test: [ "CMD", "curl", "-f", "http://localhost:3000" ]
       interval: 30s
       timeout: 10s
       retries: 3

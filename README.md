@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Thai PBS Flood Report Assistant (Voice-to-Form)
 
-## Getting Started
+A web application to assist in reporting flood incidents using Voice-to-Text and AI-powered data extraction. Designed for use in a "War Room" environment to quickly transcribe phone calls and structure the data into Google Sheets and a local database.
 
-First, run the development server:
+## Features
+
+- **Real-time Speech-to-Text**: Uses Web Speech API for Thai language transcription.
+- **AI Data Extraction**: Uses Google Gemini to extract structured data (Name, Location, Details) from the transcript.
+- **Auto-Save**: Drafts are saved locally to prevent data loss during browser refreshes.
+- **Data Safety**:
+  - **Google Sheets**: Main database for collaboration.
+  - **Local SQLite**: Server-side backup of all submissions.
+  - **Raw Transcript**: Preserves the original text for verification.
+- **Admin Dashboard**: View submission metrics and backup data.
+- **Dockerized**: Ready for production deployment with Traefik support.
+
+## Prerequisites
+
+- Node.js 20+ (for local dev)
+- Docker & Docker Compose (for deployment)
+- Google Cloud Service Account (for Sheets API)
+- Google Gemini API Key
+
+## Setup
+
+1. **Clone the repository**
+   ```bash
+   git clone <repo-url>
+   cd 2025_flood_form
+   ```
+
+2. **Environment Variables**
+   Copy `.env.example` to `.env` and fill in the values:
+   ```bash
+   cp .env.example .env
+   ```
+   - `GEMINI_API_KEY`: Your Google Gemini API key.
+   - `GOOGLE_SHEET_ID`: The ID of your Google Sheet.
+   - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: Service account email.
+   - `GOOGLE_PRIVATE_KEY`: Service account private key (handle newlines correctly).
+   - `ADMIN_PASSWORD`: Password for the admin dashboard.
+
+3. **Google Sheets Setup**
+   - Create a new Google Sheet.
+   - Share the sheet with the `GOOGLE_SERVICE_ACCOUNT_EMAIL` (Editor access).
+   - The sheet should have the following columns in Row 1:
+     `Timestamp`, `Reporter Name`, `Reporter Phone`, `Victim Name`, `Victim Phone`, `Address No`, `Soi`, `Moo`, `Road`, `Tambon`, `Amphoe`, `Province`, `Zipcode`, `Observation`, `Family Count`, `Water Level`, `Other Details`, `Raw Transcript`
+
+## Development
+
+Run the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment (Docker)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The application is containerized using Docker and optimized for Next.js standalone output.
 
-## Learn More
+### Build and Run
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker compose up -d --build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The app will be available at `http://localhost:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Production with Traefik
 
-## Deploy on Vercel
+For production environments, use `docker-compose.prod.yml` which includes Traefik labels for reverse proxy and SSL.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Admin Dashboard
+
+Access the dashboard at `/admin/dashboard`.
+- Login with the `ADMIN_PASSWORD`.
+- View total submission counts and recent reports from the local SQLite backup.
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router)
+- **UI**: TailwindCSS, Shadcn/UI
+- **AI**: Google Gemini (via Vercel AI SDK / Google Generative AI SDK)
+- **Database**: Google Sheets (Primary), SQLite (Backup)
+- **Deployment**: Docker
